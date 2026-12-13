@@ -6,6 +6,7 @@
 
 import type { Briefing, BriefingTask, Reminder, Task } from '../../../shared/types';
 import { listInboxItems } from '../inbox/inbox.repository';
+import { isPluginEnabled } from '../plugins/plugins.service';
 import { listProjects } from '../projects/projects.repository';
 import { listOpenTasksDueOn } from '../projects/tasks.repository';
 import { listOpenRemindersBetween } from '../reminders/reminders.repository';
@@ -72,9 +73,11 @@ export async function buildBriefing(isoDate = localIsoDate(new Date()), options:
     const dayEnd = new Date(dayStart);
     dayEnd.setDate(dayEnd.getDate() + 1);
 
+    // Ohne Projekte-Plugin enthält das Briefing keine Aufgaben
+    const withTasks = isPluginEnabled('projects');
     const [tasks, projects, reminders, inboxItems, home] = await Promise.all([
-        listOpenTasksDueOn(isoDate, isToday),
-        listProjects(),
+        withTasks ? listOpenTasksDueOn(isoDate, isToday) : Promise.resolve([]),
+        withTasks ? listProjects() : Promise.resolve([]),
         listOpenRemindersBetween(isToday ? new Date(0) : dayStart, dayEnd),
         listInboxItems(),
         options.withHome === false ? Promise.resolve([]) : readBriefingValues().catch(() => []),

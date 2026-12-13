@@ -203,3 +203,66 @@
     .board-column { scroll-snap-align: start; }
     .project-header { flex-wrap: wrap; }
 }
+
+/* ---------------- Titelbilder (Projekte und Aufgaben) ---------------- */
+
+.project-card.has-cover { padding-top: 0; overflow: hidden; }
+.project-card-cover {
+    display: block;
+    width: calc(100% + 36px);
+    margin: 0 -18px 2px;
+    aspect-ratio: 16 / 7;
+    object-fit: cover;
+    background: var(--hover);
+}
+
+.project-cover {
+    margin: 0 0 18px;
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    background: var(--hover);
+}
+.project-cover img { display: block; width: 100%; height: clamp(140px, 22vw, 240px); object-fit: cover; }
+
+.task-card-cover {
+    display: block;
+    width: calc(100% + 26px);
+    margin: -11px -13px 2px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--r-md) var(--r-md) 0 0;
+    background: var(--hover);
+    pointer-events: none;
+}
+
+.task-row-cover {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    object-fit: cover;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+
+.cover-field { display: flex; flex-direction: column; gap: 6px; }
+.cover-field-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 14px;
+    border: 1px dashed var(--border);
+    border-radius: var(--r-md);
+    color: var(--text-muted);
+    font-size: 13px;
+    background: transparent;
+    cursor: pointer;
+}
+.cover-field-empty:hover, .cover-field-empty.is-drag-over { background: var(--hover); color: var(--text-soft); }
+.cover-field-preview { position: relative; border-radius: var(--r-md); overflow: hidden; background: var(--hover); }
+.cover-field-preview.is-drag-over { outline: 2px solid var(--accent); }
+.cover-field-preview img { display: block; width: 100%; height: 170px; object-fit: cover; }
+.cover-field-actions { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; }
+.cover-field-actions .button { background: var(--surface); box-shadow: var(--card-shadow); }

@@ -21,6 +21,7 @@ import {
 import { projectsApi } from '../../api/projectsApi';
 import { Modal } from '../../components/ui/Modal';
 import { ChecklistEditor } from './ChecklistEditor';
+import { CoverField } from './CoverField';
 import { LabelPicker } from './LabelPicker';
 import { LinkedPageField } from './LinkedPageField';
 
@@ -69,6 +70,7 @@ export function TaskDialog({ taskId, labels, onCreateLabel, onTaskChanged, onDel
     return (
         <Modal onClose={onClose} size="large">
             <div className="task-dialog">
+                <CoverField fileId={task.coverFileId} onChange={coverFileId => saveChanges({ coverFileId })} />
                 <input
                     className="task-dialog-title"
                     defaultValue={task.title}

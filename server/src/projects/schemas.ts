@@ -21,6 +21,7 @@ export const projectInputSchema = z.object({
     startDate: optionalDateSchema,
     dueDate: optionalDateSchema,
     pageId: z.number().int().positive().nullable().optional(),
+    coverFileId: z.number().int().positive().nullable().optional(),
 });
 
 export const createProjectSchema = projectInputSchema.extend({
@@ -36,6 +37,7 @@ export const taskInputSchema = z.object({
     dueDate: optionalDateSchema,
     pageId: z.number().int().positive().nullable().optional(),
     labelIds: idListSchema.optional(),
+    coverFileId: z.number().int().positive().nullable().optional(),
 });
 
 export const createTaskSchema = taskInputSchema.extend({

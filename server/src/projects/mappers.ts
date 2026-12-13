@@ -14,6 +14,7 @@ export interface ProjectRow {
     start_date: string | null;
     due_date: string | null;
     page_id: number | null;
+    cover_file_id: number | null;
     position: number;
     created_at: Date;
     updated_at: Date;
@@ -31,6 +32,7 @@ export interface TaskRow {
     start_date: string | null;
     due_date: string | null;
     page_id: number | null;
+    cover_file_id: number | null;
     position: number;
     created_at: Date;
     updated_at: Date;
@@ -65,6 +67,7 @@ export function toProject(row: ProjectRow): Project {
         startDate: row.start_date,
         dueDate: row.due_date,
         pageId: row.page_id,
+        coverFileId: row.cover_file_id,
         position: row.position,
         createdAt: row.created_at.toISOString(),
         updatedAt: row.updated_at.toISOString(),
@@ -85,6 +88,7 @@ export function toTask(row: TaskRow): Task {
         startDate: row.start_date,
         dueDate: row.due_date,
         pageId: row.page_id,
+        coverFileId: row.cover_file_id,
         position: row.position,
         createdAt: row.created_at.toISOString(),
         updatedAt: row.updated_at.toISOString(),

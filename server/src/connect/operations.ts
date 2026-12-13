@@ -11,6 +11,7 @@ import { HttpError, notFound } from '../http/errors';
 import { createInboxItem } from '../inbox/inbox.repository';
 import { buildBriefing } from '../integrations/briefing.service';
 import { localIsoDate } from '../integrations/time';
+import { assertPluginEnabled } from '../plugins/plugins.service';
 import { findProject, listProjects } from '../projects/projects.repository';
 import { createTask, findTask, listOpenTasksDueOn, listTasksOfProject, listUpcomingTasks, updateTask } from '../projects/tasks.repository';
 import * as remindersRepository from '../reminders/reminders.repository';
@@ -28,6 +29,7 @@ const addDaysIso = (days: number) => {
 
 /** Projekt per ID oder Name finden (Name: genau, sonst eindeutiger Teiltreffer, Groß/klein egal) */
 export async function resolveProject(reference: string | number): Promise<Project> {
+    assertPluginEnabled('projects');
     const projects = await listProjects();
     const asNumber = Number(reference);
     if (Number.isInteger(asNumber) && asNumber > 0) {
@@ -58,12 +60,14 @@ export async function appendToDailyNote(text: string, isoDate = localIsoDate(new
 }
 
 export async function listActiveProjects(): Promise<Project[]> {
+    assertPluginEnabled('projects');
     return (await listProjects()).filter(project => project.status === 'active' || project.status === 'paused');
 }
 
 export type TaskScope = 'today' | 'upcoming' | 'project';
 
 export async function listTasks(scope: TaskScope, projectReference?: string | number): Promise<Task[]> {
+    assertPluginEnabled('projects');
     if (scope === 'project') {
         if (projectReference === undefined) throw new HttpError(400, 'Projekt fehlt');
         const project = await resolveProject(projectReference);
@@ -91,6 +95,7 @@ export async function createTaskIn(input: {
 }
 
 export async function completeTask(taskId: number): Promise<Task> {
+    assertPluginEnabled('projects');
     if (!(await findTask(taskId))) throw notFound('Aufgabe');
     return (await updateTask(taskId, { status: 'done' }))!;
 }

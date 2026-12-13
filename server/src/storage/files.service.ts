@@ -207,7 +207,8 @@ export async function listStoredNames(): Promise<string[]> {
 }
 
 /**
- * Löscht Dateien, die auf keiner Seite (auch nicht im Papierkorb) mehr vorkommen.
+ * Löscht Dateien, die auf keiner Seite (auch nicht im Papierkorb) mehr vorkommen
+ * und auch nicht Titelbild eines Projekts oder einer Aufgabe sind.
  * Frisch hochgeladene bleiben einen Tag verschont – die Seite speichert verzögert.
  */
 export async function purgeUnusedFiles(): Promise<number> {
@@ -218,6 +219,8 @@ export async function purgeUnusedFiles(): Promise<number> {
                SELECT 1 FROM pages p, jsonb_array_elements(p.blocks) AS block
                WHERE block->>'fileId' = f.id::text
            )
+           AND NOT EXISTS (SELECT 1 FROM projects WHERE cover_file_id = f.id)
+           AND NOT EXISTS (SELECT 1 FROM project_tasks WHERE cover_file_id = f.id)
          RETURNING id, stored_name`,
     );
     const dir = attachmentsDir();

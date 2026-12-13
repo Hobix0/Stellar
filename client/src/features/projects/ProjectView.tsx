@@ -11,6 +11,7 @@ import { projectsApi } from '../../api/projectsApi';
 import { Icon } from '../../components/ui/Icon';
 import { formatShortDate } from '../../lib/dates';
 import { BoardView } from './BoardView';
+import { coverUrl } from './CoverField';
 import { LinkedPageField } from './LinkedPageField';
 import { ListView } from './ListView';
 import { ProjectDialog } from './ProjectDialog';
@@ -82,6 +83,12 @@ function ProjectView({ projectId }: { projectId: number }) {
             <nav className="breadcrumbs">
                 <Link to="/projects">Projekte</Link>
             </nav>
+
+            {project.coverFileId && (
+                <div className="project-cover">
+                    <img src={coverUrl(project.coverFileId)} alt="" />
+                </div>
+            )}
 
             <header className={`project-header color-${project.color}`}>
                 <span className="project-header-icon">{project.icon ?? '📁'}</span>

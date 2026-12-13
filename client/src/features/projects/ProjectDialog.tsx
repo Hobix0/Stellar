@@ -8,6 +8,7 @@ import { ColorPicker } from '../../components/ui/ColorPicker';
 import { IconPicker } from '../../components/ui/IconPicker';
 import { Modal } from '../../components/ui/Modal';
 import { anchorBelow, type PopoverAnchor } from '../../components/ui/Popover';
+import { CoverField } from './CoverField';
 
 interface ProjectDialogProps {
     /** Vorhandenes Projekt bearbeiten; ohne = neues Projekt anlegen */
@@ -24,6 +25,7 @@ export function ProjectDialog({ project, onSubmit, onClose }: ProjectDialogProps
     const [status, setStatus] = useState<ProjectStatus>(project?.status ?? 'active');
     const [startDate, setStartDate] = useState(project?.startDate ?? '');
     const [dueDate, setDueDate] = useState(project?.dueDate ?? '');
+    const [coverFileId, setCoverFileId] = useState<number | null>(project?.coverFileId ?? null);
     const [iconPickerAnchor, setIconPickerAnchor] = useState<PopoverAnchor | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -45,6 +47,7 @@ export function ProjectDialog({ project, onSubmit, onClose }: ProjectDialogProps
                 // Leere Datumsfelder → null (Datum entfernen)
                 startDate: startDate || null,
                 dueDate: dueDate || null,
+                coverFileId,
             });
             onClose();
         } catch (error) {
@@ -56,6 +59,10 @@ export function ProjectDialog({ project, onSubmit, onClose }: ProjectDialogProps
     return (
         <Modal title={project ? 'Projekt bearbeiten' : 'Neues Projekt'} onClose={onClose}>
             <form className="form" onSubmit={event => void submit(event)}>
+                <div className="form-row">
+                    <span className="form-label">Titelbild</span>
+                    <CoverField fileId={coverFileId} onChange={setCoverFileId} />
+                </div>
                 <div className="form-row form-row-inline">
                     <button type="button" className="icon-select" onClick={event => setIconPickerAnchor(anchorBelow(event.currentTarget))}>
                         {icon ?? '📁'}

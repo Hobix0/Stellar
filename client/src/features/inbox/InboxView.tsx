@@ -9,6 +9,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { Project } from '../../../../shared/types';
 import type { InboxMoveResult } from '../../api/inboxApi';
 import { projectsApi } from '../../api/projectsApi';
+import { usePlugins } from '../../plugins/PluginsContext';
 import { CaptureForm } from './CaptureForm';
 import { InboxItemCard } from './InboxItemCard';
 import { useInbox } from './InboxContext';
@@ -23,11 +24,15 @@ export function InboxView() {
     const [searchParams] = useSearchParams();
     const [projects, setProjects] = useState<Project[]>([]);
     const [moveNotice, setMoveNotice] = useState<MoveNotice | null>(null);
+    const projectsOn = usePlugins().isEnabled('projects');
 
     useEffect(() => {
         document.title = 'Inbox · Stellar';
-        projectsApi.listProjects().then(setProjects).catch(console.error);
     }, []);
+
+    useEffect(() => {
+        if (projectsOn) projectsApi.listProjects().then(setProjects).catch(console.error);
+    }, [projectsOn]);
 
     // Hinweis „Verschoben nach …“ nach ein paar Sekunden ausblenden
     useEffect(() => {
@@ -65,7 +70,7 @@ export function InboxView() {
             {isLoaded && items.length === 0 && <p className="empty-state">Inbox leer – alles einsortiert. ✨</p>}
             <div className="inbox-list">
                 {items.map(item => (
-                    <InboxItemCard key={item.id} item={item} projects={projects} onMoved={handleMoved} />
+                    <InboxItemCard key={item.id} item={item} projects={projectsOn ? projects : null} onMoved={handleMoved} />
                 ))}
             </div>
         </section>

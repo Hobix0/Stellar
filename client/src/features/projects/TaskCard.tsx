@@ -4,6 +4,7 @@
 
 import type { DragEvent } from 'react';
 import type { Label, Task } from '../../../../shared/types';
+import { coverUrl } from './CoverField';
 import { ChecklistProgress, DueBadge, LabelChips, PriorityBadge } from './TaskMeta';
 
 export const TASK_DRAG_MIME_TYPE = 'application/x-stellar-task';
@@ -28,6 +29,7 @@ export function TaskCard({ task, labels, isDragging, onOpen, onDragStart }: Task
             tabIndex={0}
             onKeyDown={event => event.key === 'Enter' && onOpen()}
         >
+            {task.coverFileId && <img className="task-card-cover" src={coverUrl(task.coverFileId)} alt="" loading="lazy" draggable={false} />}
             <LabelChips labelIds={task.labelIds} labels={labels} />
             <div className="task-card-title">
                 <PriorityBadge priority={task.priority} />

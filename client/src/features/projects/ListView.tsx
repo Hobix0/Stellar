@@ -3,6 +3,7 @@
    ================================================================== */
 
 import { TASK_STATUSES, TASK_STATUS_LABELS, type Label, type Task, type TaskInput } from '../../../../shared/types';
+import { coverUrl } from './CoverField';
 import { ChecklistProgress, DueBadge, LabelChips, PriorityBadge } from './TaskMeta';
 
 interface ListViewProps {
@@ -35,6 +36,7 @@ export function ListView({ tasks, labels, onOpenTask, onUpdateTask }: ListViewPr
                                     onChange={() => onUpdateTask(task.id, { status: task.status === 'done' ? 'todo' : 'done' })}
                                 />
                                 <button className="task-row-title" onClick={() => onOpenTask(task.id)}>
+                                    {task.coverFileId && <img className="task-row-cover" src={coverUrl(task.coverFileId)} alt="" loading="lazy" />}
                                     <PriorityBadge priority={task.priority} />
                                     {task.title}
                                 </button>

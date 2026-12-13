@@ -7,6 +7,7 @@
 import type { InboxItem, InboxTarget } from '../../../shared/types';
 import { openDailyNote } from '../daily/daily.repository';
 import { HttpError, notFound } from '../http/errors';
+import { assertPluginEnabled } from '../plugins/plugins.service';
 import { findProject } from '../projects/projects.repository';
 import { createTask } from '../projects/tasks.repository';
 import { plainTextToBlocks } from '../wiki/blocks';
@@ -22,6 +23,7 @@ export async function moveInboxItem(item: InboxItem, target: InboxTarget): Promi
     let result: MoveResult;
 
     if (target.kind === 'task') {
+        assertPluginEnabled('projects');
         if (!(await findProject(target.projectId))) throw notFound('Projekt');
         // Erste Zeile = Titel, der Rest = Beschreibung
         const [firstLine = '', ...otherLines] = item.text.trim().split(/\r?\n/);

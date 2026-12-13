@@ -17,6 +17,10 @@ import { createConnectRouter } from './connect/connect.routes';
 import { asyncHandler, errorMiddleware, HttpError } from './http/errors';
 import { createInboxRouter } from './inbox/inbox.routes';
 import { createIntegrationsRouter } from './integrations/integrations.routes';
+import { createCalendarRouter } from './calendar/calendar.routes';
+import { createGraphRouter } from './graph/graph.routes';
+import { pluginGate } from './plugins/plugins.service';
+import { createPluginsRouter } from './plugins/plugins.routes';
 import { createProjectsRouter } from './projects/projects.routes';
 import { createRemindersRouter } from './reminders/reminders.routes';
 import { createSettingsRouter } from './settings/settings.routes';
@@ -34,8 +38,13 @@ export function createApp(): Express {
     }));
 
     const api = express.Router();
+    // Pfade ausgeschalteter Plugins enden hier mit 404
+    api.use(pluginGate);
+    api.use(createPluginsRouter());
     api.use(createWikiRouter());
     api.use(createProjectsRouter());
+    api.use(createCalendarRouter());
+    api.use(createGraphRouter());
     api.use(createDailyRouter());
     api.use(createInboxRouter());
     api.use(createRemindersRouter());

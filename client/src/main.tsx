@@ -8,6 +8,7 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/editor.css';
 import './styles/projects.css';
+import './styles/plugins.css';
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

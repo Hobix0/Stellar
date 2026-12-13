@@ -161,6 +161,8 @@ export interface Project {
     dueDate: string | null;
     /** Verknüpfte Wiki-Seite (z. B. Projektdokumentation) */
     pageId: number | null;
+    /** Titelbild (hochgeladenes Foto); Adresse über /api/files/:id */
+    coverFileId: number | null;
     position: number;
     createdAt: string;
     updatedAt: string;
@@ -193,6 +195,8 @@ export interface Task {
     startDate: string | null;
     dueDate: string | null;
     pageId: number | null;
+    /** Titelbild (hochgeladenes Foto); Adresse über /api/files/:id */
+    coverFileId: number | null;
     position: number;
     createdAt: string;
     updatedAt: string;
@@ -214,11 +218,11 @@ export interface TaskDetail extends Task {
 export type PageInput = Partial<Pick<Page, 'title' | 'icon' | 'blocks' | 'isFavorite' | 'parentId'>>;
 
 export type ProjectInput = Partial<
-    Pick<Project, 'name' | 'description' | 'color' | 'icon' | 'status' | 'startDate' | 'dueDate' | 'pageId'>
+    Pick<Project, 'name' | 'description' | 'color' | 'icon' | 'status' | 'startDate' | 'dueDate' | 'pageId' | 'coverFileId'>
 >;
 
 export type TaskInput = Partial<
-    Pick<Task, 'title' | 'description' | 'status' | 'priority' | 'startDate' | 'dueDate' | 'pageId' | 'labelIds'>
+    Pick<Task, 'title' | 'description' | 'status' | 'priority' | 'startDate' | 'dueDate' | 'pageId' | 'labelIds' | 'coverFileId'>
 >;
 
 /** Neue Reihenfolge der Aufgaben einer Spalte im Board. */
@@ -351,3 +355,88 @@ export type SettingsInput = Partial<
         haToken: string;
     }
 >;
+
+/* ------------------------------------------------------------------ */
+/*  Plugins                                                           */
+/* ------------------------------------------------------------------ */
+
+/** Eingebaute Plugins, die sich in den Einstellungen an- und abschalten lassen */
+export const PLUGIN_IDS = ['projects', 'calendar', 'graph'] as const;
+export type PluginId = (typeof PLUGIN_IDS)[number];
+
+export interface PluginInfo {
+    id: PluginId;
+    name: string;
+    description: string;
+    /** Emoji für die Liste in den Einstellungen */
+    icon: string;
+    enabled: boolean;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Kalender-Plugin                                                   */
+/* ------------------------------------------------------------------ */
+
+/** Abonnierter Kalender (iCal-/ICS-Adresse, z. B. von Google, iCloud, Outlook, Nextcloud) */
+export interface CalendarSource {
+    id: number;
+    name: string;
+    url: string;
+    color: ColorName;
+    /** Ausgeblendete Kalender bleiben gespeichert, ihre Termine erscheinen aber nicht */
+    visible: boolean;
+    /** Letzter erfolgreicher Abruf (ISO) */
+    lastFetchedAt: string | null;
+    /** Fehlermeldung des letzten Abrufs */
+    lastError: string | null;
+}
+
+export type CalendarSourceInput = Partial<Pick<CalendarSource, 'name' | 'url' | 'color' | 'visible'>>;
+
+/** Ein Termin in der Kalenderansicht */
+export interface CalendarEvent {
+    /** Eindeutig je Vorkommen (auch bei Serienterminen) */
+    id: string;
+    calendarId: number;
+    title: string;
+    /** Ganztägig: JJJJ-MM-TT; sonst ISO-Zeitpunkt */
+    start: string;
+    /** Ganztägig: letzter Tag (einschließlich) als JJJJ-MM-TT; sonst ISO-Zeitpunkt */
+    end: string;
+    allDay: boolean;
+    location: string | null;
+    description: string | null;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Graph-Plugin                                                      */
+/* ------------------------------------------------------------------ */
+
+export interface GraphNode {
+    id: number;
+    title: string;
+    icon: string | null;
+    parentId: number | null;
+    dailyDate: string | null;
+}
+
+export interface GraphLink {
+    source: number;
+    target: number;
+    /** link = Verweis im Text, child = Unterseite */
+    kind: 'link' | 'child';
+}
+
+export interface GraphData {
+    nodes: GraphNode[];
+    links: GraphLink[];
+}
+
+/** Alles, was die Kalenderansicht für einen Zeitraum braucht */
+export interface CalendarRange {
+    events: CalendarEvent[];
+    /** Aufgaben mit Fälligkeit im Zeitraum (nur wenn das Projekte-Plugin an ist) */
+    tasks: Task[];
+    /** Kalender, die sich gerade nicht abrufen ließen */
+    errors: { calendarId: number; message: string }[];
+}

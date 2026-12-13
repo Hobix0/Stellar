@@ -1,15 +1,19 @@
 /* ==================================================================
    Stellar · Leiste über einer Tagesnotiz
-   Vor/zurück, „Heute“, Kalender und die an diesem Tag fälligen Aufgaben.
+   Vor/zurück, „Heute“, Kalender, die an diesem Tag fälligen Aufgaben
+   (Projekte-Plugin) und Termine (Kalender-Plugin).
    ================================================================== */
 
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { Task } from '../../../../shared/types';
+import type { CalendarEvent, Task } from '../../../../shared/types';
+import { calendarApi } from '../../api/pluginsApi';
 import { projectsApi } from '../../api/projectsApi';
 import { Icon } from '../../components/ui/Icon';
 import { anchorBelow, Popover, type PopoverAnchor } from '../../components/ui/Popover';
 import { addDays, todayIsoDate } from '../../lib/dates';
+import { usePlugins } from '../../plugins/PluginsContext';
+import { compareEvents, eventTimeLabel } from '../calendar/calendarFormat';
 import { DueBadge, PriorityBadge } from '../projects/TaskMeta';
 import { MiniCalendar } from './MiniCalendar';
 
@@ -17,11 +21,24 @@ export function DailyNoteBar({ date }: { date: string }) {
     const navigate = useNavigate();
     const [calendarAnchor, setCalendarAnchor] = useState<PopoverAnchor | null>(null);
     const [dueTasks, setDueTasks] = useState<Task[]>([]);
+    const [events, setEvents] = useState<CalendarEvent[]>([]);
     const isToday = date === todayIsoDate();
+    const { isEnabled } = usePlugins();
+    const projectsOn = isEnabled('projects');
+    const calendarOn = isEnabled('calendar');
 
     useEffect(() => {
+        if (!projectsOn) return setDueTasks([]);
         projectsApi.listOpenTasksDueOn(date).then(setDueTasks).catch(console.error);
-    }, [date]);
+    }, [date, projectsOn]);
+
+    useEffect(() => {
+        if (!calendarOn) return setEvents([]);
+        calendarApi
+            .range(date, date)
+            .then(range => setEvents([...range.events].sort(compareEvents)))
+            .catch(console.error);
+    }, [date, calendarOn]);
 
     const openDate = (isoDate: string) => {
         setCalendarAnchor(null);
@@ -54,6 +71,18 @@ export function DailyNoteBar({ date }: { date: string }) {
                             <PriorityBadge priority={task.priority} />
                             <span>{task.title}</span>
                             <DueBadge task={task} />
+                        </Link>
+                    ))}
+                </div>
+            )}
+
+            {events.length > 0 && (
+                <div className="daily-tasks">
+                    <span className="daily-bar-label">Termine</span>
+                    {events.map(event => (
+                        <Link key={event.id} to="/calendar" className="daily-task" title={event.location ?? undefined}>
+                            <span className="muted">{eventTimeLabel(event, date)}</span>
+                            <span>{event.title}</span>
                         </Link>
                     ))}
                 </div>

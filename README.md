@@ -37,10 +37,22 @@ TypeScript mit PostgreSQL.
 - Einsortieren per Klick: **→ Heute** (an die Tagesnotiz anhängen), **→ Seite**, **→ Aufgabe** (erste Zeile = Titel)
 - Auf dem Handy als App installierbar („Zum Home-Bildschirm“) mit Verknüpfungen „Schnell notieren“ und „Heute“
 
-**Projekte**
-- Projekte mit Icon, Farbe, Status, Zeitraum und verknüpfter Wiki-Seite
+**Plugins** (Einstellungen → Plugins, einzeln an- und abschaltbar)
+- Ausgeschaltete Plugins verschwinden aus Menü, Startseite, Tagesnotiz, Suche, Inbox, Briefing und Jarvis;
+  ihre API-Pfade antworten mit 404. Die Daten bleiben erhalten – nach dem Einschalten ist alles wieder da.
+- **Projekte** (siehe unten)
+- **Kalender:** Kalender per iCal-Adresse abonnieren (Google, iCloud, Outlook, Nextcloud, `webcal://`),
+  Monatsansicht mit Serienterminen, Tagesdetails, fälligen Aufgaben; „Termine heute“ auf der Startseite und
+  die Termine des Tages über der Tagesnotiz. Nur lesend, alle 10 Minuten neu abgerufen.
+- **Graph:** alle Seiten als Netz wie in Obsidian – Verweise gestrichelt, Unterseiten durchgezogen;
+  zoomen, verschieben, Punkte ziehen, Klick öffnet die Seite, Suche hebt Seiten hervor
+
+**Projekte** (Plugin)
+- Projekte mit Icon, Farbe, Status, Zeitraum, verknüpfter Wiki-Seite und Titelbild
 - Board (Kanban, Drag & Drop) und Liste, Filter nach Text, Label, Priorität
-- Aufgaben mit Status, Priorität, Start/Fälligkeit, Labels, Checkliste, Beschreibung, Wiki-Seite
+- Aufgaben mit Status, Priorität, Start/Fälligkeit, Labels, Checkliste, Beschreibung, Wiki-Seite und Titelbild
+- Titelbilder: Foto anklicken oder hineinziehen; erscheint auf Projektkarte, im Projektkopf, auf der Board-Karte
+  und in der Liste (liegt wie alle Fotos im Speicherordner unter `Anhänge/`)
 - Startseite mit fälligen Aufgaben der nächsten 7 Tage
 
 **Erinnerungen**
@@ -58,7 +70,7 @@ TypeScript mit PostgreSQL.
   für Home Assistants Sprachassistenten und Claude; Transporte Streamable HTTP und SSE
 - Einstellungen (Zahnrad unten in der Seitenleiste): Token, fertige Adressen zum Kopieren, Home Assistant, Briefing
 
-**Bewusst weggelassen (gegenüber Orbit):** Anmeldung/Benutzer, Räume, Chat, Mail, Kalender,
+**Bewusst weggelassen (gegenüber Orbit):** Anmeldung/Benutzer, Räume, Chat, Mail, eigener Kalender (nur Abos),
 Anrufe, die gesamte EightBit-Umgebung. Auf Umbrel schützt die Umbrel-Anmeldung den Zugang.
 
 ---
@@ -184,7 +196,10 @@ server/src/
   wiki/                    Seiten: Routen, Datenzugriff, Suche, Block-Bereinigung
   daily/                   Tagesnotizen (Seite je Datum, Kalender, Aufräumen)
   inbox/                   Inbox: Einträge und Einsortieren (Tagesnotiz, Seite, Aufgabe)
-  projects/                Projekte, Aufgaben, Checklisten, Labels
+  plugins/                 Pluginsystem: Liste der Plugins, an/aus (app_state), Sperre ihrer API-Pfade
+  projects/                Plugin Projekte: Projekte, Aufgaben, Checklisten, Labels, Titelbilder
+  calendar/                Plugin Kalender: iCal-Abos, Abruf mit Zwischenspeicher, Serientermine (ical.js)
+  graph/                   Plugin Graph: Seiten und Verweise als Knoten und Kanten
   reminders/               Erinnerungen und Wiederholungen
   integrations/            Home Assistant (Push, Zustände), Briefing, Planer
   settings/                Einstellungen der Anbindungen (Datenbank, Umgebungsvariablen haben Vorrang)
@@ -193,6 +208,7 @@ server/src/
 
 client/src/
   App.tsx, main.tsx        Routen und Einstieg
+  plugins/                 PluginsContext (was ist an?) und registry.tsx (Menüpunkte und Routen je Plugin)
   api/                     fetch-Aufrufe je Bereich
   components/layout/       Seitenleiste und Grundgerüst
   components/ui/           Icons, Dialog, Popover, Emoji- und Farbauswahl
@@ -201,15 +217,20 @@ client/src/
   features/inbox/          Inbox-Ansicht, Schnell-Notiz (Alt + N), gemeinsamer Zustand
   features/wiki/           Seitenansicht, Seitenbaum, Suche, Papierkorb, Rückverweise
   features/wiki/editor/    Block-Editor (Blöcke, Tastatur, Menüs, Schreibmarke)
-  features/projects/       Übersicht, Board, Liste, Aufgaben-Dialog
+  features/projects/       Übersicht, Board, Liste, Aufgaben-Dialog, Titelbild-Auswahl
+  features/calendar/       Kalender-Plugin: Monatsansicht, Kalender verwalten
+  features/graph/          Graph-Plugin: Canvas mit d3-force
   features/reminders/      Erinnerungen
-  features/settings/       Einstellungen (Jarvis, Home Assistant, Briefing)
+  features/settings/       Einstellungen (Plugins, Speicherort, Jarvis, Home Assistant, Briefing)
   hooks/, lib/             Verzögertes Speichern, Datum, HTML, Theme
   styles/                  Notion-Stil, hell/dunkel (Variablen in tokens.css)
 
 hobix-stellar/             Umbrel-App (Manifest + docker-compose)
 umbrel-app-store.yml       Macht dieses Repo zum Umbrel Community App Store
 ```
+
+**Neues Plugin:** in `server/src/plugins/plugins.service.ts` (Name, Beschreibung, API-Pfade) und in
+`client/src/plugins/registry.tsx` (Menüpunkte, Routen) eintragen, die ID in `PLUGIN_IDS` (shared/types.ts) ergänzen.
 
 **Datenbank-Änderungen:** neue Datei `server/src/db/migrations/00X-name.ts` anlegen und in
 `migrations/index.ts` eintragen. Veröffentlichte Migrationen nie nachträglich ändern.

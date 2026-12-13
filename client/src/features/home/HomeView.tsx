@@ -1,16 +1,20 @@
 /* ==================================================================
    Stellar · Startseite
-   Fällige Aufgaben, nächste Erinnerungen, zuletzt besuchte Seiten,
-   Favoriten und Schnellaktionen.
+   Fällige Aufgaben (Projekte-Plugin), heutige Termine (Kalender-Plugin),
+   nächste Erinnerungen, zuletzt besuchte Seiten, Favoriten und Schnellaktionen.
    ================================================================== */
 
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { RECURRENCE_LABELS, type PageSummary, type Project, type Reminder, type Task } from '../../../../shared/types';
+import { RECURRENCE_LABELS, type CalendarEvent, type PageSummary, type Project, type Reminder, type Task } from '../../../../shared/types';
+import { calendarApi } from '../../api/pluginsApi';
 import { projectsApi } from '../../api/projectsApi';
 import { remindersApi } from '../../api/remindersApi';
 import { wikiApi } from '../../api/wikiApi';
 import { Icon } from '../../components/ui/Icon';
+import { todayIsoDate } from '../../lib/dates';
+import { usePlugins } from '../../plugins/PluginsContext';
+import { compareEvents, eventTimeLabel } from '../calendar/calendarFormat';
 import { CaptureForm } from '../inbox/CaptureForm';
 import { useInbox } from '../inbox/InboxContext';
 import { DueBadge, PriorityBadge } from '../projects/TaskMeta';
@@ -32,17 +36,34 @@ export function HomeView() {
     const [upcomingTasks, setUpcomingTasks] = useState<Task[]>([]);
     const [projectsById, setProjectsById] = useState<Map<number, Project>>(new Map());
     const [reminders, setReminders] = useState<Reminder[]>([]);
+    const [todayEvents, setTodayEvents] = useState<CalendarEvent[]>([]);
+    const { isEnabled } = usePlugins();
+    const projectsOn = isEnabled('projects');
+    const calendarOn = isEnabled('calendar');
 
     useEffect(() => {
         document.title = 'Stellar';
         wikiApi.listRecentPages().then(setRecentPages).catch(console.error);
-        projectsApi.listUpcomingTasks().then(setUpcomingTasks).catch(console.error);
         remindersApi.list().then(setReminders).catch(console.error);
+    }, []);
+
+    useEffect(() => {
+        if (!projectsOn) return;
+        projectsApi.listUpcomingTasks().then(setUpcomingTasks).catch(console.error);
         projectsApi
             .listProjects()
             .then(projects => setProjectsById(new Map(projects.map(project => [project.id, project]))))
             .catch(console.error);
-    }, []);
+    }, [projectsOn]);
+
+    useEffect(() => {
+        if (!calendarOn) return;
+        const today = todayIsoDate();
+        calendarApi
+            .range(today, today)
+            .then(range => setTodayEvents([...range.events].sort(compareEvents)))
+            .catch(console.error);
+    }, [calendarOn]);
 
     const favoritePages = pages.filter(page => page.isFavorite);
     const today = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -61,9 +82,16 @@ export function HomeView() {
                     <button className="button" onClick={() => void createAndOpenPage(null)}>
                         <Icon name="page" size={16} /> Neue Seite
                     </button>
-                    <button className="button button-primary" onClick={() => navigate('/projects')}>
-                        <Icon name="projects" size={16} /> Projekte
-                    </button>
+                    {calendarOn && (
+                        <button className="button" onClick={() => navigate('/calendar')}>
+                            <Icon name="calendar" size={16} /> Kalender
+                        </button>
+                    )}
+                    {projectsOn && (
+                        <button className="button button-primary" onClick={() => navigate('/projects')}>
+                            <Icon name="projects" size={16} /> Projekte
+                        </button>
+                    )}
                 </div>
             </header>
 
@@ -78,6 +106,25 @@ export function HomeView() {
             </article>
 
             <div className="home-grid">
+                {calendarOn && (
+                    <article className="card">
+                        <div className="home-capture-header">
+                            <h2 className="card-title">Termine heute</h2>
+                            <Link to="/calendar" className="muted">
+                                Kalender →
+                            </Link>
+                        </div>
+                        {todayEvents.length === 0 && <p className="muted">Heute keine Termine.</p>}
+                        {todayEvents.slice(0, 8).map(event => (
+                            <Link key={event.id} to="/calendar" className="list-row-main">
+                                <span className="list-row-meta home-event-time">{eventTimeLabel(event, todayIsoDate())}</span>
+                                <span className="list-row-title">{event.title}</span>
+                            </Link>
+                        ))}
+                    </article>
+                )}
+
+                {projectsOn && (
                 <article className="card">
                     <h2 className="card-title">Fällige Aufgaben</h2>
                     {upcomingTasks.length === 0 && <p className="muted">Nichts fällig in den nächsten 7 Tagen. 🎉</p>}
@@ -93,6 +140,7 @@ export function HomeView() {
                         );
                     })}
                 </article>
+                )}
 
                 <article className="card">
                     <div className="home-capture-header">

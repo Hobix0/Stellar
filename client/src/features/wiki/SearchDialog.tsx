@@ -9,6 +9,7 @@ import type { Project, SearchResult } from '../../../../shared/types';
 import { projectsApi } from '../../api/projectsApi';
 import { wikiApi } from '../../api/wikiApi';
 import { Modal } from '../../components/ui/Modal';
+import { usePlugins } from '../../plugins/PluginsContext';
 import { pageDisplayTitle, usePages } from './PagesContext';
 
 interface SearchHit {
@@ -30,10 +31,11 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
     const [pageResults, setPageResults] = useState<SearchResult[]>([]);
     const [projects, setProjects] = useState<Project[]>([]);
     const [selectedIndex, setSelectedIndex] = useState(0);
+    const projectsOn = usePlugins().isEnabled('projects');
 
     useEffect(() => {
-        projectsApi.listProjects().then(setProjects).catch(console.error);
-    }, []);
+        if (projectsOn) projectsApi.listProjects().then(setProjects).catch(console.error);
+    }, [projectsOn]);
 
     // Volltextsuche leicht verzögert, damit nicht jeder Tastendruck eine Anfrage auslöst
     useEffect(() => {

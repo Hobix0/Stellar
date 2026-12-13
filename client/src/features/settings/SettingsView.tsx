@@ -4,6 +4,7 @@
    - Home Assistant für Push-Nachrichten und Briefing-Werte
    - Uhrzeiten des Morgen-Briefings, Zeitzone
    - Speicherordner für Markdown-Dateien, Fotos und PDFs
+   - Plugins (Projekte, Kalender, Graph) an- und abschalten
    ================================================================== */
 
 import { useEffect, useState } from 'react';
@@ -13,6 +14,7 @@ import { remindersApi } from '../../api/remindersApi';
 import { settingsApi } from '../../api/settingsApi';
 import { Icon } from '../../components/ui/Icon';
 import { FolderPicker } from './FolderPicker';
+import { PluginSettings } from './PluginSettings';
 
 interface FormState {
     publicUrl: string;
@@ -177,7 +179,7 @@ export function SettingsView() {
             <header className="view-header">
                 <div>
                     <h1 className="view-title">Einstellungen</h1>
-                    <p className="view-subtitle">Speicherort, Jarvis, Home Assistant und das Morgen-Briefing.</p>
+                    <p className="view-subtitle">Plugins, Speicherort, Jarvis, Home Assistant und das Morgen-Briefing.</p>
                 </div>
             </header>
 
@@ -189,6 +191,8 @@ export function SettingsView() {
                     </button>
                 </div>
             )}
+
+            <PluginSettings />
 
             <form
                 className="card settings-card form"

@@ -10,6 +10,7 @@ import { createApp } from './app';
 import { purgeEmptyPastDailyNotes } from './daily/daily.repository';
 import { config } from './config';
 import { startScheduler } from './integrations/scheduler';
+import { loadPluginState } from './plugins/plugins.service';
 import { getSettings, loadSettings } from './settings/settings.service';
 import { runMigrations } from './db/migrate';
 import { purgeUnusedFiles } from './storage/files.service';
@@ -37,6 +38,7 @@ async function main(): Promise<void> {
     await waitForDatabase();
     await runMigrations();
     await loadSettings();
+    await loadPluginState();
 
     const server = createApp().listen(config.port, () => {
         console.log(`Stellar läuft auf http://localhost:${config.port}`);

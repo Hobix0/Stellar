@@ -25,8 +25,8 @@ export async function findProject(projectId: number): Promise<Project | null> {
 
 export async function createProject(input: ProjectInput & { name: string }): Promise<Project> {
     const created = await queryOne<{ id: number }>(
-        `INSERT INTO projects (name, description, color, icon, status, start_date, due_date, page_id, position)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, (SELECT coalesce(max(position), -1) + 1 FROM projects))
+        `INSERT INTO projects (name, description, color, icon, status, start_date, due_date, page_id, cover_file_id, position)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, (SELECT coalesce(max(position), -1) + 1 FROM projects))
          RETURNING id`,
         [
             input.name,
@@ -37,6 +37,7 @@ export async function createProject(input: ProjectInput & { name: string }): Pro
             input.startDate ?? null,
             input.dueDate ?? null,
             input.pageId ?? null,
+            input.coverFileId ?? null,
         ],
     );
     return (await findProject(created!.id))!;
@@ -52,6 +53,7 @@ const PROJECT_COLUMNS: Record<keyof ProjectInput, string> = {
     startDate: 'start_date',
     dueDate: 'due_date',
     pageId: 'page_id',
+    coverFileId: 'cover_file_id',
 };
 
 export async function updateProject(projectId: number, changes: ProjectInput): Promise<Project | null> {

@@ -7,8 +7,10 @@
    /settings         Einstellungen (Jarvis, Home Assistant, Briefing)
    /wiki/:pageId     Wiki-Seite
    /trash            Papierkorb
-   /projects         Projektübersicht
-   /projects/:id     Projekt (Board/Liste)
+   Plugins (nur wenn in den Einstellungen eingeschaltet, siehe plugins/registry.tsx):
+   /projects[/:id]   Projekte
+   /calendar         Kalender
+   /graph            Graphansicht
    ================================================================== */
 
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
@@ -17,36 +19,47 @@ import { DailyRoute } from './features/daily/DailyRoute';
 import { HomeView } from './features/home/HomeView';
 import { InboxProvider } from './features/inbox/InboxContext';
 import { InboxView } from './features/inbox/InboxView';
-import { ProjectsOverview } from './features/projects/ProjectsOverview';
-import { ProjectRoute } from './features/projects/ProjectView';
 import { RemindersView } from './features/reminders/RemindersView';
 import { SettingsView } from './features/settings/SettingsView';
 import { PageRoute } from './features/wiki/PageView';
 import { PagesProvider } from './features/wiki/PagesContext';
 import { TrashView } from './features/wiki/TrashView';
+import { PluginsProvider, usePlugins } from './plugins/PluginsContext';
+import { CLIENT_PLUGINS } from './plugins/registry';
 
 export function App() {
     return (
         <BrowserRouter>
-            <PagesProvider>
-                <InboxProvider>
-                    <Routes>
-                        <Route element={<AppLayout />}>
-                            <Route index element={<HomeView />} />
-                            <Route path="daily" element={<DailyRoute />} />
-                            <Route path="daily/:date" element={<DailyRoute />} />
-                            <Route path="inbox" element={<InboxView />} />
-                            <Route path="reminders" element={<RemindersView />} />
-                            <Route path="settings" element={<SettingsView />} />
-                            <Route path="wiki/:pageId" element={<PageRoute />} />
-                            <Route path="trash" element={<TrashView />} />
-                            <Route path="projects" element={<ProjectsOverview />} />
-                            <Route path="projects/:projectId" element={<ProjectRoute />} />
-                            <Route path="*" element={<Navigate to="/" replace />} />
-                        </Route>
-                    </Routes>
-                </InboxProvider>
-            </PagesProvider>
+            <PluginsProvider>
+                <PagesProvider>
+                    <InboxProvider>
+                        <AppRoutes />
+                    </InboxProvider>
+                </PagesProvider>
+            </PluginsProvider>
         </BrowserRouter>
+    );
+}
+
+function AppRoutes() {
+    const { isEnabled } = usePlugins();
+    const pluginRoutes = CLIENT_PLUGINS.filter(plugin => isEnabled(plugin.id)).flatMap(plugin => plugin.routes);
+    return (
+        <Routes>
+            <Route element={<AppLayout />}>
+                <Route index element={<HomeView />} />
+                <Route path="daily" element={<DailyRoute />} />
+                <Route path="daily/:date" element={<DailyRoute />} />
+                <Route path="inbox" element={<InboxView />} />
+                <Route path="reminders" element={<RemindersView />} />
+                <Route path="settings" element={<SettingsView />} />
+                <Route path="wiki/:pageId" element={<PageRoute />} />
+                <Route path="trash" element={<TrashView />} />
+                {pluginRoutes.map(route => (
+                    <Route key={route.path} path={route.path} element={route.element} />
+                ))}
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+        </Routes>
     );
 }

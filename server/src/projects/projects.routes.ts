@@ -6,6 +6,7 @@ import { Router } from 'express';
 import type { ProjectInput, TaskInput } from '../../../shared/types';
 import { asyncHandler, HttpError, notFound } from '../http/errors';
 import { isValidIsoDate, parseId } from '../http/validation';
+import { findFile } from '../storage/files.service';
 import * as labelsRepository from './labels.repository';
 import * as projectsRepository from './projects.repository';
 import {
@@ -28,6 +29,14 @@ function isoDateInDays(days: number): string {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** Ein Titelbild muss ein hochgeladenes Foto sein (keine PDF) */
+async function assertCoverImage(coverFileId: number | null | undefined): Promise<void> {
+    if (coverFileId === undefined || coverFileId === null) return;
+    const file = await findFile(coverFileId);
+    if (!file) throw notFound('Bild');
+    if (!file.mimeType.startsWith('image/')) throw new HttpError(400, 'Als Titelbild geht nur ein Foto');
+}
+
 export function createProjectsRouter(): Router {
     const router = Router();
 
@@ -39,6 +48,7 @@ export function createProjectsRouter(): Router {
 
     router.post('/projects', asyncHandler(async (req, res) => {
         const input = createProjectSchema.parse(req.body);
+        await assertCoverImage(input.coverFileId);
         res.status(201).json(await projectsRepository.createProject(input as ProjectInput & { name: string }));
     }));
 
@@ -56,6 +66,7 @@ export function createProjectsRouter(): Router {
 
     router.patch('/projects/:projectId', asyncHandler(async (req, res) => {
         const input = projectInputSchema.parse(req.body);
+        await assertCoverImage(input.coverFileId);
         const project = await projectsRepository.updateProject(parseId(req.params.projectId, 'Projekt-ID'), input as ProjectInput);
         if (!project) throw notFound('Projekt');
         res.json(project);
@@ -77,6 +88,7 @@ export function createProjectsRouter(): Router {
         const projectId = parseId(req.params.projectId, 'Projekt-ID');
         if (!(await projectsRepository.findProject(projectId))) throw notFound('Projekt');
         const input = createTaskSchema.parse(req.body);
+        await assertCoverImage(input.coverFileId);
         res.status(201).json(await tasksRepository.createTask(projectId, input as TaskInput & { title: string }));
     }));
 
@@ -107,6 +119,7 @@ export function createProjectsRouter(): Router {
 
     router.patch('/tasks/:taskId', asyncHandler(async (req, res) => {
         const input = taskInputSchema.parse(req.body);
+        await assertCoverImage(input.coverFileId);
         const task = await tasksRepository.updateTask(parseId(req.params.taskId, 'Aufgaben-ID'), input as TaskInput);
         if (!task) throw notFound('Aufgabe');
         res.json(task);

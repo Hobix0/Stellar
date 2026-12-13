@@ -50,6 +50,18 @@ export async function listOpenTasksDueOn(isoDate: string, includeOverdue: boolea
     return rows.map(toTask);
 }
 
+/** Alle Aufgaben mit Fälligkeit im Zeitraum (für das Kalender-Plugin), ohne archivierte Projekte */
+export async function listTasksDueBetween(fromDate: string, toDate: string): Promise<Task[]> {
+    const rows = await queryRows<TaskRow>(
+        `${TASK_SELECT}
+         JOIN projects p ON p.id = t.project_id
+         WHERE t.due_date BETWEEN $1 AND $2 AND p.status <> 'archived'
+         ORDER BY t.due_date, t.priority DESC LIMIT 1000`,
+        [fromDate, toDate],
+    );
+    return rows.map(toTask);
+}
+
 export async function findTask(taskId: number, db: Queryable = pool): Promise<Task | null> {
     const row = await queryOne<TaskRow>(`${TASK_SELECT} WHERE t.id = $1`, [taskId], db);
     return row ? toTask(row) : null;
@@ -76,8 +88,8 @@ export async function createTask(projectId: number, input: TaskInput & { title: 
     const status: TaskStatus = input.status ?? 'todo';
     const taskId = await withTransaction(async client => {
         const created = await queryOne<{ id: number }>(
-            `INSERT INTO project_tasks (project_id, title, description, status, priority, start_date, due_date, page_id, position, done_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+            `INSERT INTO project_tasks (project_id, title, description, status, priority, start_date, due_date, page_id, cover_file_id, position, done_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
                      (SELECT coalesce(max(position), -1) + 1 FROM project_tasks WHERE project_id = $1 AND status = $4),
                      CASE WHEN $4 = 'done' THEN now() END)
              RETURNING id`,
@@ -90,6 +102,7 @@ export async function createTask(projectId: number, input: TaskInput & { title: 
                 input.startDate ?? null,
                 input.dueDate ?? null,
                 input.pageId ?? null,
+                input.coverFileId ?? null,
             ],
             client,
         );
@@ -108,6 +121,7 @@ const TASK_COLUMNS: Record<Exclude<keyof TaskInput, 'labelIds'>, string> = {
     startDate: 'start_date',
     dueDate: 'due_date',
     pageId: 'page_id',
+    coverFileId: 'cover_file_id',
 };
 
 export async function updateTask(taskId: number, changes: TaskInput): Promise<Task | null> {

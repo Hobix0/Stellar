@@ -14,7 +14,8 @@ import { useInbox } from './InboxContext';
 
 interface InboxItemCardProps {
     item: InboxItem;
-    projects: Project[];
+    /** null = Projekte-Plugin ausgeschaltet → kein „→ Aufgabe“ */
+    projects: Project[] | null;
     onMoved: (result: InboxMoveResult, label: string) => void;
 }
 
@@ -30,7 +31,7 @@ export function InboxItemCard({ item, projects, onMoved }: InboxItemCardProps) {
 
     // Tagesnotizen sind über „→ Heute“ erreichbar; hier nur normale Seiten anbieten
     const selectablePages = pages.filter(page => !page.dailyDate);
-    const openProjects = projects.filter(project => project.status === 'active' || project.status === 'paused');
+    const openProjects = (projects ?? []).filter(project => project.status === 'active' || project.status === 'paused');
 
     const move = async (target: InboxTarget, label: string) => {
         setPicker(null);
@@ -85,9 +86,11 @@ export function InboxItemCard({ item, projects, onMoved }: InboxItemCardProps) {
                     <button className="button button-small" onClick={event => setPicker({ kind: 'page', anchor: anchorBelow(event.currentTarget) })}>
                         → Seite
                     </button>
-                    <button className="button button-small" onClick={event => setPicker({ kind: 'task', anchor: anchorBelow(event.currentTarget) })}>
-                        → Aufgabe
-                    </button>
+                    {projects && (
+                        <button className="button button-small" onClick={event => setPicker({ kind: 'task', anchor: anchorBelow(event.currentTarget) })}>
+                            → Aufgabe
+                        </button>
+                    )}
                     <button className="icon-button icon-button-small" title="Bearbeiten" onClick={() => setIsEditing(true)}>
                         <Icon name="edit" size={14} />
                     </button>

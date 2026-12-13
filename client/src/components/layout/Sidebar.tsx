@@ -7,6 +7,8 @@ import { useInbox } from '../../features/inbox/InboxContext';
 import { PageTree } from '../../features/wiki/PageTree';
 import { pageDisplayTitle, usePages } from '../../features/wiki/PagesContext';
 import type { Theme } from '../../lib/theme';
+import { usePlugins } from '../../plugins/PluginsContext';
+import { CLIENT_PLUGINS } from '../../plugins/registry';
 import { Icon } from '../ui/Icon';
 
 interface SidebarProps {
@@ -24,6 +26,8 @@ export function Sidebar({ isOpen, theme, onToggleTheme, onOpenSearch, onNavigate
     const { pages } = usePages();
     const { items: inboxItems, setCaptureOpen } = useInbox();
     const favoritePages = pages.filter(page => page.isFavorite);
+    const { isEnabled } = usePlugins();
+    const pluginNav = CLIENT_PLUGINS.filter(plugin => isEnabled(plugin.id)).flatMap(plugin => plugin.nav);
 
     return (
         <aside className={`sidebar ${isOpen ? 'is-open' : ''}`}>
@@ -52,9 +56,11 @@ export function Sidebar({ isOpen, theme, onToggleTheme, onOpenSearch, onNavigate
                 <NavLink to="/reminders" className="sidebar-link" onClick={onNavigate}>
                     <Icon name="bell" /> Erinnerungen
                 </NavLink>
-                <NavLink to="/projects" className="sidebar-link" onClick={onNavigate}>
-                    <Icon name="projects" /> Projekte
-                </NavLink>
+                {pluginNav.map(item => (
+                    <NavLink key={item.to} to={item.to} className="sidebar-link" onClick={onNavigate}>
+                        <Icon name={item.icon} /> {item.label}
+                    </NavLink>
+                ))}
             </nav>
 
             <button
