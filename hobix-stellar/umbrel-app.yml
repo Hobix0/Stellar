@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hobix-stellar
 category: files
 name: Stellar
-version: "0.3.0"
+version: "0.4.0"
 tagline: Dein selbst gehostetes Second Brain – Wiki, Tagesnotizen, Inbox, Projekte
 icon: https://raw.githubusercontent.com/Hobix0/Stellar/main/hobix-stellar/icon.svg
 description: >-
@@ -39,11 +39,12 @@ path: ""
 defaultUsername: ""
 defaultPassword: ""
 releaseNotes: >-
-  Neu in 0.3.0: Speicherordner in den Einstellungen wählbar – alle Seiten
-  werden automatisch als Markdown-Dateien abgelegt, Fotos und PDFs unter
-  „Anhänge“. Der Umbrel-Speicher ist unter /umbrel-home erreichbar.
-  Neue Blöcke „Bild“ und „Datei / PDF“ (Slash-Menü, Einfügen, Drag & Drop,
-  PDF-Vorschau); iPhone-Fotos (HEIC) werden in JPG umgewandelt.
+  Neu in 0.4.0: Plugins – Projekte, Kalender und Graph lassen sich in den
+  Einstellungen einzeln an- und abschalten (Daten bleiben erhalten).
+  Kalender-Plugin: Google-, iCloud-, Outlook- oder Nextcloud-Kalender per
+  iCal-Adresse abonnieren, Monatsansicht mit fälligen Aufgaben, Termine auf
+  der Startseite und über der Tagesnotiz. Graph-Plugin: alle Seiten als Netz
+  wie in Obsidian. Titelbilder für Projekte und Aufgaben.
 dependencies: []
 submitter: Luca
 submission: https://github.com/Hobix0/Stellar
