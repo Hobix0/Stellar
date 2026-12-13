@@ -2,7 +2,7 @@ manifestVersion: 1
 id: hobix-stellar
 category: files
 name: Stellar
-version: "0.2.0"
+version: "0.3.0"
 tagline: Dein selbst gehostetes Second Brain – Wiki, Tagesnotizen, Inbox, Projekte
 icon: https://raw.githubusercontent.com/Hobix0/Stellar/main/hobix-stellar/icon.svg
 description: >-
@@ -39,10 +39,11 @@ path: ""
 defaultUsername: ""
 defaultPassword: ""
 releaseNotes: >-
-  Neu in 0.2.0: Erinnerungen (einmalig, täglich, werktags, wöchentlich,
-  monatlich) mit Push über Home Assistant, Morgen-Briefing, Einstellungen,
-  Connect-API (/connect) mit Token und MCP-Server für Home Assistant Assist
-  und Claude.
+  Neu in 0.3.0: Speicherordner in den Einstellungen wählbar – alle Seiten
+  werden automatisch als Markdown-Dateien abgelegt, Fotos und PDFs unter
+  „Anhänge“. Der Umbrel-Speicher ist unter /umbrel-home erreichbar.
+  Neue Blöcke „Bild“ und „Datei / PDF“ (Slash-Menü, Einfügen, Drag & Drop,
+  PDF-Vorschau); iPhone-Fotos (HEIC) werden in JPG umgewandelt.
 dependencies: []
 submitter: Luca
 submission: https://github.com/Hobix0/Stellar
