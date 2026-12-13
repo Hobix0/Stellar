@@ -375,3 +375,41 @@
     white-space: nowrap;
 }
 .input:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Speicherort in den Einstellungen */
+.storage-status {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: var(--r-sm);
+    background: var(--hover);
+    font-size: 13px;
+}
+.storage-status code { font-family: var(--font-mono); word-break: break-all; }
+.storage-status.is-error { color: var(--danger, #c0392b); }
+
+.folder-picker { display: flex; flex-direction: column; gap: 12px; }
+.folder-picker-path code { font-family: var(--font-mono); font-size: 13px; word-break: break-all; }
+.folder-picker-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 320px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 4px;
+}
+.folder-picker-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    text-align: left;
+}
+.folder-picker-item:hover { background: var(--hover); }
+.folder-picker-empty { padding: 8px; margin: 0; }
+.folder-picker-new { display: flex; gap: 8px; }
+.copy-field > .input { flex: 1; min-width: 0; }
+.copy-field > .button { white-space: nowrap; flex-shrink: 0; }

@@ -5,6 +5,7 @@
 import { initialSchema } from './001-initial-schema';
 import { dailyNotesAndInbox } from './002-daily-notes-and-inbox';
 import { reminders } from './003-reminders';
+import { files } from './004-files';
 
 export interface Migration {
     /** Fortlaufende Nummer – nie ändern, wenn sie einmal veröffentlicht ist */
@@ -13,4 +14,4 @@ export interface Migration {
     sql: string;
 }
 
-export const migrations: Migration[] = [initialSchema, dailyNotesAndInbox, reminders];
+export const migrations: Migration[] = [initialSchema, dailyNotesAndInbox, reminders, files];

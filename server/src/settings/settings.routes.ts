@@ -8,6 +8,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import type { SettingsView } from '../../../shared/types';
 import { asyncHandler, HttpError } from '../http/errors';
+import { DEFAULT_STORAGE_DIR } from '../storage/storageDir';
+import { changeStorageDir, getStorageStatus } from '../storage/storage.service';
 import { getSettings, lockedSettings, regenerateApiToken, updateSettings } from './settings.service';
 
 const timeOrOff = z
@@ -35,9 +37,10 @@ const settingsInputSchema = z.object({
     haBriefingEntities: z.string().max(2000).optional(),
     briefingWeekday: timeOrOff,
     briefingWeekend: timeOrOff,
+    storageDir: z.string().trim().max(1000).optional(),
 });
 
-function toView(): SettingsView {
+async function toView(): Promise<SettingsView> {
     const settings = getSettings();
     return {
         apiToken: settings.apiToken,
@@ -49,6 +52,9 @@ function toView(): SettingsView {
         haBriefingEntities: settings.haBriefingEntities.join(', '),
         briefingWeekday: settings.briefingWeekday,
         briefingWeekend: settings.briefingWeekend,
+        storageDir: settings.storageDir,
+        storageDefaultDir: DEFAULT_STORAGE_DIR,
+        storage: await getStorageStatus(),
         locked: lockedSettings,
     };
 }
@@ -56,9 +62,9 @@ function toView(): SettingsView {
 export function createSettingsRouter(): Router {
     const router = Router();
 
-    router.get('/settings', (_req, res) => {
-        res.json(toView());
-    });
+    router.get('/settings', asyncHandler(async (_req, res) => {
+        res.json(await toView());
+    }));
 
     router.patch('/settings', asyncHandler(async (req, res) => {
         const input = settingsInputSchema.parse(req.body);
@@ -66,14 +72,17 @@ export function createSettingsRouter(): Router {
         if (lockedChanges.length > 0) {
             throw new HttpError(400, `Per Umgebungsvariable festgelegt: ${lockedChanges.join(', ')}`);
         }
-        await updateSettings(input);
-        res.json(toView());
+        // Ordnerwechsel zuerst: er kann scheitern (keine Schreibrechte) und zieht die Anhänge um
+        const { storageDir, ...rest } = input;
+        if (storageDir !== undefined) await changeStorageDir(storageDir);
+        await updateSettings(rest);
+        res.json(await toView());
     }));
 
     router.post('/settings/regenerate-token', asyncHandler(async (_req, res) => {
         if (lockedSettings.includes('apiToken')) throw new HttpError(400, 'Token ist per STELLAR_API_TOKEN festgelegt');
         await regenerateApiToken();
-        res.json(toView());
+        res.json(await toView());
     }));
 
     return router;

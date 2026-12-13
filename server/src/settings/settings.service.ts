@@ -21,6 +21,8 @@ export interface Settings {
     /** 'HH:MM' oder null = kein Briefing */
     briefingWeekday: string | null;
     briefingWeekend: string | null;
+    /** Speicherordner für Markdown-Dateien und Anhänge ('' = Standardordner) */
+    storageDir: string;
 }
 
 export type SettingKey = keyof Settings;
@@ -38,6 +40,7 @@ const DEFAULTS: Settings = {
     haBriefingEntities: [],
     briefingWeekday: '07:00',
     briefingWeekend: '09:00',
+    storageDir: '',
 };
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -68,6 +71,7 @@ function readEnvironment(): Partial<Settings> {
     // Leerer Wert oder „off“ schaltet das Briefing ab
     if (env.BRIEFING_TIME_WEEKDAY !== undefined) result.briefingWeekday = normalizeTime(env.BRIEFING_TIME_WEEKDAY);
     if (env.BRIEFING_TIME_WEEKEND !== undefined) result.briefingWeekend = normalizeTime(env.BRIEFING_TIME_WEEKEND);
+    if (env.STELLAR_STORAGE_DIR) result.storageDir = env.STELLAR_STORAGE_DIR.trim();
     return result;
 }
 
@@ -130,6 +134,7 @@ export interface SettingsPatch {
     haBriefingEntities?: string;
     briefingWeekday?: string | null;
     briefingWeekend?: string | null;
+    storageDir?: string;
 }
 
 export async function updateSettings(patch: SettingsPatch): Promise<void> {
@@ -143,6 +148,7 @@ export async function updateSettings(patch: SettingsPatch): Promise<void> {
     if (patch.haBriefingEntities !== undefined) stored.haBriefingEntities = splitList(patch.haBriefingEntities);
     if (patch.briefingWeekday !== undefined) stored.briefingWeekday = normalizeTime(patch.briefingWeekday);
     if (patch.briefingWeekend !== undefined) stored.briefingWeekend = normalizeTime(patch.briefingWeekend);
+    if (patch.storageDir !== undefined) stored.storageDir = patch.storageDir.trim();
     await persist();
     recompute();
 }

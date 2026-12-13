@@ -13,6 +13,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Block, BlockType } from '../../../../../shared/types';
+import { FILE_ACCEPT, filesApi, IMAGE_ACCEPT, isImageFile, pickFile } from '../../../api/filesApi';
 import { wikiApi } from '../../../api/wikiApi';
 import { IconPicker } from '../../../components/ui/IconPicker';
 import { anchorBelow, type PopoverAnchor } from '../../../components/ui/Popover';
@@ -89,6 +90,7 @@ export function BlockEditor({ pageId, blocks, readOnly, onChange }: BlockEditorP
     const [blockMenu, setBlockMenu] = useState<MenuAtBlock | null>(null);
     const [emojiPicker, setEmojiPicker] = useState<MenuAtBlock | null>(null);
     const [dropIndicator, setDropIndicator] = useState<{ blockId: string; position: DropPosition } | null>(null);
+    const [uploadingCount, setUploadingCount] = useState(0);
 
     const slashMenuRef = useRef(slashMenu);
     slashMenuRef.current = slashMenu;
@@ -226,6 +228,14 @@ export function BlockEditor({ pageId, blocks, readOnly, onChange }: BlockEditorP
             await reloadPages();
             commit(updateBlockIn(blocksRef.current, blockId, { type: 'subpage', content: '', pageId: subpage.id }));
             navigate(`/wiki/${subpage.id}`);
+            return;
+        }
+        if (definition.type === 'image' || definition.type === 'file') {
+            // „/bild“ aus dem Block entfernen, dann Datei wählen und hochladen
+            commit(updateBlockIn(blocksRef.current, blockId, { content: '' }));
+            const file = await pickFile(definition.type === 'image' ? IMAGE_ACCEPT : FILE_ACCEPT);
+            if (file) await insertFiles(blockId, [file]);
+            else focusBlock(blockId, 'start');
             return;
         }
         if (definition.type === 'divider') {
@@ -419,6 +429,12 @@ export function BlockEditor({ pageId, blocks, readOnly, onChange }: BlockEditorP
 
     const handlePaste = (event: ClipboardEvent<HTMLElement>, blockId: string, element: HTMLElement) => {
         event.preventDefault();
+        // Fotos/PDFs aus der Zwischenablage (z. B. Screenshot) hochladen
+        const pastedFiles = [...event.clipboardData.files];
+        if (pastedFiles.length > 0) {
+            void insertFiles(blockId, pastedFiles);
+            return;
+        }
         const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
         if (!text) return;
         const block = blocksRef.current.find(candidate => candidate.id === blockId);
@@ -460,7 +476,16 @@ export function BlockEditor({ pageId, blocks, readOnly, onChange }: BlockEditorP
         if (blockElement) event.dataTransfer.setDragImage(blockElement, 20, 16);
     };
 
+    const isFileDrag = (event: DragEvent) => !draggedBlockId.current && event.dataTransfer.types.includes('Files');
+
     const handleDragOverBlock = (event: DragEvent, blockId: string) => {
+        if (isFileDrag(event) && !readOnly) {
+            event.preventDefault();
+            event.stopPropagation();
+            event.dataTransfer.dropEffect = 'copy';
+            setDropIndicator(current => (current?.blockId === blockId && current.position === 'after' ? current : { blockId, position: 'after' }));
+            return;
+        }
         if (!draggedBlockId.current) return;
         event.preventDefault();
         const rect = event.currentTarget.getBoundingClientRect();
@@ -471,6 +496,13 @@ export function BlockEditor({ pageId, blocks, readOnly, onChange }: BlockEditorP
     };
 
     const handleDropOnBlock = (event: DragEvent, blockId: string) => {
+        if (isFileDrag(event)) {
+            event.preventDefault();
+            event.stopPropagation();
+            setDropIndicator(null);
+            if (!readOnly) void insertFiles(blockId, [...event.dataTransfer.files]);
+            return;
+        }
         const movedId = draggedBlockId.current;
         if (!movedId) return;
         event.preventDefault();
@@ -479,6 +511,59 @@ export function BlockEditor({ pageId, blocks, readOnly, onChange }: BlockEditorP
         commit(moveBlock(blocksRef.current, movedId, blockId, position));
         draggedBlockId.current = null;
         setDropIndicator(null);
+    };
+
+    /* ---------------- Fotos und PDFs ---------------- */
+
+    /**
+     * Lädt Dateien hoch und fügt sie als Bild- bzw. Datei-Blöcke hinter `blockId` ein.
+     * Ist `blockId` ein leerer Textblock, wird er durch die erste Datei ersetzt.
+     */
+    const insertFiles = async (blockId: string, files: File[]) => {
+        let anchorId = blockId;
+        for (const file of files) {
+            setUploadingCount(count => count + 1);
+            try {
+                const stored = await filesApi.upload(file);
+                const fileBlock = {
+                    ...createBlock(),
+                    type: isImageFile(file) ? ('image' as const) : ('file' as const),
+                    fileId: stored.id,
+                    fileName: stored.name,
+                };
+                const anchor = blocksRef.current.find(candidate => candidate.id === anchorId);
+                const replaceAnchor = anchor && anchor.type === 'text' && htmlToText(anchor.content).trim() === '';
+                let next = replaceAnchor
+                    ? updateBlockIn(blocksRef.current, anchorId, { ...fileBlock, id: anchorId })
+                    : insertBlocksAfter(blocksRef.current, anchorId, [fileBlock]);
+                if (!replaceAnchor) anchorId = fileBlock.id;
+                // Am Seitenende einen leeren Textblock zum Weiterschreiben anhängen
+                const last = next[next.length - 1];
+                let focus: { blockId: string; caret: CaretTarget } | undefined;
+                if (last && last.id === anchorId) {
+                    const textBlock = createBlock();
+                    next = [...next, textBlock];
+                    focus = { blockId: textBlock.id, caret: 'start' };
+                }
+                commit(next, focus);
+            } catch (error) {
+                alert(`„${file.name}“ konnte nicht hochgeladen werden: ${(error as Error).message}`);
+            } finally {
+                setUploadingCount(count => count - 1);
+            }
+        }
+    };
+
+    /** Dateien, die neben die Blöcke (z. B. unter die Seite) fallen, ans Ende anhängen */
+    const handleContainerDragOver = (event: DragEvent<HTMLDivElement>) => {
+        if (isFileDrag(event) && !readOnly) event.preventDefault();
+    };
+    const handleContainerDrop = (event: DragEvent<HTMLDivElement>) => {
+        if (!isFileDrag(event)) return;
+        event.preventDefault();
+        setDropIndicator(null);
+        const lastBlock = blocksRef.current[blocksRef.current.length - 1];
+        if (!readOnly && lastBlock) void insertFiles(lastBlock.id, [...event.dataTransfer.files]);
     };
 
     /* ---------------- Sonstige Block-Aktionen ---------------- */
@@ -547,7 +632,17 @@ export function BlockEditor({ pageId, blocks, readOnly, onChange }: BlockEditorP
     const blockForMenu = blockMenu ? blocks.find(block => block.id === blockMenu.blockId) : undefined;
 
     return (
-        <div className={`block-editor ${readOnly ? 'is-read-only' : ''}`} ref={containerRef} onClick={handleContainerClick}>
+        <div
+            className={`block-editor ${readOnly ? 'is-read-only' : ''}`}
+            ref={containerRef}
+            onClick={handleContainerClick}
+            onDragOver={handleContainerDragOver}
+            onDrop={handleContainerDrop}
+            onDragLeave={event => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropIndicator(null);
+            }}
+        >
+            {uploadingCount > 0 && <div className="block-editor-uploading">Lädt hoch …</div>}
             {blocks.map(block => (
                 <EditableBlock
                     key={block.id}

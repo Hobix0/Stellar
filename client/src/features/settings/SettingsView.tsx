@@ -3,13 +3,16 @@
    - API-Token und fertige Adressen für Home Assistant / Claude (MCP)
    - Home Assistant für Push-Nachrichten und Briefing-Werte
    - Uhrzeiten des Morgen-Briefings, Zeitzone
+   - Speicherordner für Markdown-Dateien, Fotos und PDFs
    ================================================================== */
 
 import { useEffect, useState } from 'react';
 import type { SettingsInput, SettingsView as Settings } from '../../../../shared/types';
+import { storageApi } from '../../api/filesApi';
 import { remindersApi } from '../../api/remindersApi';
 import { settingsApi } from '../../api/settingsApi';
 import { Icon } from '../../components/ui/Icon';
+import { FolderPicker } from './FolderPicker';
 
 interface FormState {
     publicUrl: string;
@@ -62,6 +65,9 @@ export function SettingsView() {
     const [form, setForm] = useState<FormState | null>(null);
     const [notice, setNotice] = useState<{ kind: 'success' | 'warning'; text: string } | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+    const [storageDir, setStorageDir] = useState('');
+    const [showFolderPicker, setShowFolderPicker] = useState(false);
+    const [isSyncing, setIsSyncing] = useState(false);
 
     useEffect(() => {
         document.title = 'Einstellungen · Stellar';
@@ -70,6 +76,7 @@ export function SettingsView() {
             .then(loaded => {
                 setSettings(loaded);
                 setForm(toForm(loaded));
+                setStorageDir(loaded.storageDir);
             })
             .catch(console.error);
     }, []);
@@ -118,6 +125,46 @@ export function SettingsView() {
         }
     };
 
+    const saveStorageDir = async () => {
+        const changed = storageDir.trim() !== settings.storageDir;
+        if (!changed) return;
+        const target = storageDir.trim() || settings.storageDefaultDir;
+        if (!confirm(`Speicherordner auf „${target}“ ändern?\n\nVorhandene Fotos und PDFs werden dorthin verschoben, die Markdown-Dateien dort neu geschrieben und im alten Ordner entfernt.`)) {
+            return;
+        }
+        setIsSaving(true);
+        setNotice(null);
+        try {
+            const saved = await settingsApi.update({ storageDir: storageDir.trim() });
+            setSettings(saved);
+            setStorageDir(saved.storageDir);
+            setNotice({ kind: 'success', text: `Speicherordner: ${saved.storage.dir}` });
+        } catch (error) {
+            setNotice({ kind: 'warning', text: (error as Error).message });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const syncStorage = async () => {
+        setIsSyncing(true);
+        setNotice(null);
+        try {
+            const storage = await storageApi.sync();
+            setSettings({ ...settings, storage });
+            setNotice({ kind: 'success', text: `${storage.markdownFiles} Markdown-Datei(en) geschrieben.` });
+        } catch (error) {
+            setNotice({ kind: 'warning', text: (error as Error).message });
+        } finally {
+            setIsSyncing(false);
+        }
+    };
+
+    const storage = settings.storage;
+    const lastSync = storage.lastSyncAt
+        ? new Date(storage.lastSyncAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
+        : 'noch nie';
+
     const regenerate = async () => {
         if (!confirm('Neues Token erzeugen? Home Assistant und Claude brauchen danach die neuen Adressen.')) return;
         const updated = await settingsApi.regenerateToken();
@@ -130,7 +177,7 @@ export function SettingsView() {
             <header className="view-header">
                 <div>
                     <h1 className="view-title">Einstellungen</h1>
-                    <p className="view-subtitle">Jarvis, Home Assistant und das Morgen-Briefing.</p>
+                    <p className="view-subtitle">Speicherort, Jarvis, Home Assistant und das Morgen-Briefing.</p>
                 </div>
             </header>
 
@@ -141,6 +188,74 @@ export function SettingsView() {
                         OK
                     </button>
                 </div>
+            )}
+
+            <form
+                className="card settings-card form"
+                onSubmit={event => {
+                    event.preventDefault();
+                    void saveStorageDir();
+                }}
+            >
+                <h2 className="card-title">Speicherort</h2>
+                <p className="muted settings-text">
+                    Stellar legt hier jede Seite als Markdown-Datei (.md) ab – Unterseiten in Unterordnern, Tagesnotizen unter
+                    „Tagesnotizen“. Fotos und PDFs, die du in Seiten einfügst, landen unter „Anhänge“. Die Dateien werden nach jeder
+                    Änderung automatisch aktualisiert; Änderungen direkt in den Dateien übernimmt Stellar nicht.
+                </p>
+                <div className="form-row">
+                    <span className="form-label">Ordner auf dem Server</span>
+                    <div className="copy-field">
+                        <input
+                            className="input"
+                            placeholder={settings.storageDefaultDir}
+                            value={storageDir}
+                            disabled={isLocked('storageDir')}
+                            onChange={event => setStorageDir(event.target.value)}
+                        />
+                        {!isLocked('storageDir') && (
+                            <button type="button" className="button" onClick={() => setShowFolderPicker(true)}>
+                                Durchsuchen …
+                            </button>
+                        )}
+                    </div>
+                    <span className="form-hint">
+                        Leer = Standardordner ({settings.storageDefaultDir}). Auf Umbrel liegt dein Umbrel-Speicher (Dateien-App) unter
+                        /umbrel-home, z. B. /umbrel-home/Documents/Stellar.
+                    </span>
+                </div>
+                <div className={`storage-status ${storage.writable && !storage.error ? 'is-ok' : 'is-error'}`}>
+                    <code>{storage.dir}</code>
+                    {storage.writable && !storage.error ? (
+                        <span>
+                            ✓ beschreibbar · {storage.markdownFiles} Markdown-Datei(en) · {storage.attachments} Foto(s)/PDF(s) · zuletzt
+                            aktualisiert: {lastSync}
+                        </span>
+                    ) : (
+                        <span>⚠ {storage.error ?? 'Ordner nicht beschreibbar'}</span>
+                    )}
+                </div>
+                <div className="form-actions">
+                    <button type="button" className="button" disabled={isSyncing} onClick={() => void syncStorage()}>
+                        {isSyncing ? 'Schreibt …' : 'Jetzt aktualisieren'}
+                    </button>
+                    {!isLocked('storageDir') && (
+                        <button type="submit" className="button button-primary" disabled={isSaving || storageDir.trim() === settings.storageDir}>
+                            Ordner übernehmen
+                        </button>
+                    )}
+                </div>
+            </form>
+
+            {showFolderPicker && (
+                <FolderPicker
+                    initialPath={storageDir.trim() || storage.dir}
+                    onClose={() => setShowFolderPicker(false)}
+                    onSelect={path => {
+                        setStorageDir(path);
+                        setShowFolderPicker(false);
+                    }}
+                />
             )}
 
             <article className="card settings-card">

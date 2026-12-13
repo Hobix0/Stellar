@@ -35,6 +35,8 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
     { type: 'code', label: 'Code', description: 'Code-Block in Festbreitenschrift', symbol: '</>', keywords: ['code', 'snippet'], placeholder: 'Code' },
     { type: 'divider', label: 'Trennlinie', description: 'Horizontale Linie', symbol: '—', keywords: ['linie', 'hr', 'divider'], isAtomic: true },
     { type: 'subpage', label: 'Unterseite', description: 'Neue Seite in dieser Seite', symbol: '📄', keywords: ['seite', 'page'], isAtomic: true },
+    { type: 'image', label: 'Bild', description: 'Foto hochladen', symbol: '🖼', keywords: ['bild', 'foto', 'image', 'photo'], isAtomic: true },
+    { type: 'file', label: 'Datei / PDF', description: 'PDF-Dokument oder Datei hochladen', symbol: '📎', keywords: ['pdf', 'datei', 'dokument', 'file', 'anhang'], isAtomic: true },
 ];
 
 const DEFINITIONS_BY_TYPE = new Map(BLOCK_DEFINITIONS.map(definition => [definition.type, definition]));

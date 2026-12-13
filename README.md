@@ -15,6 +15,17 @@ TypeScript mit PostgreSQL.
 - Blocktypen: Text, Überschriften, Aufzählung, nummerierte Liste, Aufgabe, Zitat, Hinweis, Code, Trennlinie, Unterseite
 - Seiten verlinken mit `[[` – inklusive „neue Seite anlegen“; **Rückverweise** („Verlinkt von …“)
 - Volltextsuche (`Strg`/`Cmd` + `K`), zuletzt besuchte Seiten, Papierkorb (30 Tage)
+- **Fotos und PDFs** einfügen: Slash-Menü „Bild“ bzw. „Datei / PDF“, Einfügen aus der Zwischenablage (Screenshot)
+  oder per Drag & Drop auf die Seite; PDFs mit Vorschau. iPhone-Fotos (HEIC) werden automatisch in JPG umgewandelt,
+  damit sie in jedem Browser angezeigt werden
+
+**Speicherordner (Markdown-Dateien)**
+- In den Einstellungen wählbarer Ordner (mit Ordnerauswahl): jede Seite liegt dort als `.md`-Datei, Unterseiten in
+  Unterordnern, Tagesnotizen unter `Tagesnotizen/`, Fotos und PDFs unter `Anhänge/` – lesbar mit Obsidian, VS Code & Co.
+- Wird nach jeder Änderung automatisch aktualisiert (Links zwischen Seiten und auf Anhänge sind relative Pfade)
+- Die Datenbank bleibt die Quelle der Wahrheit: Änderungen direkt in den Dateien übernimmt Stellar nicht. Eigene Dateien
+  im Ordner bleiben unangetastet (Stellar merkt sich in `.stellar/manifest.json`, was es selbst geschrieben hat)
+- Beim Ordnerwechsel werden Anhänge verschoben und die Markdown-Dateien im neuen Ordner neu geschrieben
 
 **Tagesnotizen**
 - „Heute“ öffnet die Notiz des Tages (wird beim ersten Öffnen angelegt)
@@ -68,6 +79,9 @@ Anrufe, die gesamte EightBit-Umgebung. Auf Umbrel schützt die Umbrel-Anmeldung 
    `https://github.com/Hobix0/Stellar` hinzufügen → **Stellar** installieren.
 
 Die Daten liegen in PostgreSQL unter `${APP_DATA_DIR}/data/db` und werden von Umbrels Backups erfasst.
+Der Speicherordner (Markdown, Fotos, PDFs) ist standardmäßig `${APP_DATA_DIR}/data/files`. Der Umbrel-Speicher der
+Dateien-App ist im Container unter `/umbrel-home` eingebunden – in den Einstellungen z. B. `/umbrel-home/Documents/Stellar`
+wählen, dann sind die Dateien direkt in der Umbrel-Dateien-App (und per Netzlaufwerk) sichtbar.
 
 **Update:** Version in `umbrel-app.yml` und im Image-Tag der Umbrel-`docker-compose.yml` erhöhen,
 committen, neuen Git-Tag pushen. Umbrel zeigt das Update dann im App Store an.
@@ -120,13 +134,17 @@ API-Token; die Adressen dort sind fertig zum Kopieren.
 Auf Umbrel ist nur `/connect/*` an der Umbrel-Anmeldung vorbei freigegeben (`PROXY_AUTH_WHITELIST`); dort prüft
 Stellar selbst das Token. Ohne Umbrel lassen sich alle Einstellungen auch per Umgebungsvariable festlegen
 (`STELLAR_API_TOKEN`, `STELLAR_TIMEZONE`, `STELLAR_PUBLIC_URL`, `HA_URL`, `HA_TOKEN`, `HA_NOTIFY_SERVICE`,
-`HA_BRIEFING_ENTITIES`, `BRIEFING_TIME_WEEKDAY`, `BRIEFING_TIME_WEEKEND`) – sie haben dann Vorrang.
+`HA_BRIEFING_ENTITIES`, `BRIEFING_TIME_WEEKDAY`, `BRIEFING_TIME_WEEKEND`, `STELLAR_STORAGE_DIR`) – sie haben dann Vorrang.
+`STELLAR_DEFAULT_STORAGE_DIR` legt den Standard-Speicherordner fest (im Docker-Image `/data`, lokal `./data`).
 
 ## Ohne Umbrel (Docker)
 
 ```bash
 docker compose up -d        # http://<server>:3000
 ```
+
+Der Speicherordner liegt im Volume `stellar-files` (`/data`). Soll er ein Ordner auf dem Host sein, in
+`docker-compose.yml` z. B. `./stellar-dateien:/data` eintragen.
 
 Stellar hat keine eigene Anmeldung – nur im Heimnetz oder hinter einem Proxy mit Anmeldung betreiben.
 
@@ -170,6 +188,7 @@ server/src/
   reminders/               Erinnerungen und Wiederholungen
   integrations/            Home Assistant (Push, Zustände), Briefing, Planer
   settings/                Einstellungen der Anbindungen (Datenbank, Umgebungsvariablen haben Vorrang)
+  storage/                 Speicherordner: Uploads (Fotos, PDFs), Markdown-Spiegel, Ordnerwechsel und -auswahl
   connect/                 Connect-API mit Token und MCP-Server (gemeinsame Aktionen in operations.ts)
 
 client/src/

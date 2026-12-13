@@ -20,6 +20,7 @@ import { createIntegrationsRouter } from './integrations/integrations.routes';
 import { createProjectsRouter } from './projects/projects.routes';
 import { createRemindersRouter } from './reminders/reminders.routes';
 import { createSettingsRouter } from './settings/settings.routes';
+import { createStorageRouter } from './storage/storage.routes';
 import { createWikiRouter } from './wiki/pages.routes';
 
 export function createApp(): Express {
@@ -40,6 +41,7 @@ export function createApp(): Express {
     api.use(createRemindersRouter());
     api.use(createIntegrationsRouter());
     api.use(createSettingsRouter());
+    api.use(createStorageRouter());
     // Unbekannte API-Pfade nicht ans Frontend durchreichen, sondern sauber mit 404 beantworten
     api.use((_req, _res, next) => next(new HttpError(404, 'Unbekannter API-Pfad')));
     app.use('/api', api);

@@ -3,6 +3,8 @@
 #              Ausnahme: /connect/* (Home Assistant, Node-RED, Claude) – dort prüft Stellar selbst das API-Token.
 # - web:       Stellar (Frontend + API)
 # - db:        PostgreSQL; Daten liegen unter ${APP_DATA_DIR}/data/db
+# Speicherordner (Markdown, Fotos, PDFs): Standard ${APP_DATA_DIR}/data/files (= /data im Container).
+# Der Umbrel-Speicher (Dateien-App) ist unter /umbrel-home eingebunden und in den Einstellungen wählbar.
 # APP_PASSWORD wird von umbrelOS je App fest erzeugt und dient als Datenbank-Passwort.
 version: "3.7"
 
@@ -19,6 +21,9 @@ services:
     stop_grace_period: 20s
     environment:
       DATABASE_URL: postgres://stellar:${APP_PASSWORD}@hobix-stellar_db_1:5432/stellar
+    volumes:
+      - ${APP_DATA_DIR}/data/files:/data
+      - ${UMBREL_ROOT}/home:/umbrel-home
     depends_on:
       - db
 

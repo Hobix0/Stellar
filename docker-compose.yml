@@ -13,6 +13,10 @@ services:
       DATABASE_URL: postgres://stellar:${POSTGRES_PASSWORD:-stellar}@db:5432/stellar
     ports:
       - "3000:3000"
+    volumes:
+      # Speicherordner: Seiten als Markdown, Fotos und PDFs (Anhänge/)
+      # Für einen Ordner auf dem Host z. B.:  - ./stellar-dateien:/data
+      - stellar-files:/data
     depends_on:
       - db
 
@@ -28,3 +32,4 @@ services:
 
 volumes:
   stellar-db:
+  stellar-files:

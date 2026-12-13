@@ -10,6 +10,7 @@ import type { Block } from '../../../../../shared/types';
 import { Icon } from '../../../components/ui/Icon';
 import { isEmptyHtml } from '../../../lib/html';
 import { getBlockDefinition } from './blockDefinitions';
+import { FileBlock } from './FileBlock';
 import { SubpageBlock } from './SubpageBlock';
 
 export type DropPosition = 'before' | 'after';
@@ -60,6 +61,7 @@ function EditableBlockComponent({ block, listNumber, readOnly, dropIndicator, ha
     const renderBody = () => {
         if (block.type === 'divider') return <hr className="block-divider" />;
         if (block.type === 'subpage') return <SubpageBlock pageId={block.pageId} />;
+        if (block.type === 'image' || block.type === 'file') return <FileBlock block={block} />;
 
         return (
             <TextTag

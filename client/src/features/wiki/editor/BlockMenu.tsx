@@ -5,6 +5,7 @@
 import type { BlockType } from '../../../../../shared/types';
 import { Popover, type PopoverAnchor } from '../../../components/ui/Popover';
 import { BLOCK_DEFINITIONS } from './blockDefinitions';
+import { isAtomicType } from './blockOperations';
 
 interface BlockMenuProps {
     anchor: PopoverAnchor;
@@ -19,7 +20,7 @@ interface BlockMenuProps {
 const CONVERTIBLE_TYPES = BLOCK_DEFINITIONS.filter(definition => !definition.isAtomic);
 
 export function BlockMenu({ anchor, currentType, onConvert, onDuplicate, onDelete, onClose }: BlockMenuProps) {
-    const isAtomic = currentType === 'divider' || currentType === 'subpage';
+    const isAtomic = isAtomicType(currentType);
     const run = (action: () => void) => {
         action();
         onClose();

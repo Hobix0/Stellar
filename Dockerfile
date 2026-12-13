@@ -19,7 +19,8 @@ RUN npm run build
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production \
     PORT=3000 \
-    TZ=Europe/Berlin
+    TZ=Europe/Berlin \
+    STELLAR_DEFAULT_STORAGE_DIR=/data
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY server/package.json server/
@@ -27,6 +28,9 @@ COPY client/package.json client/
 RUN npm ci --omit=dev --workspace server && npm cache clean --force
 COPY --from=build /app/server/dist server/dist
 COPY --from=build /app/client/dist client/dist
+# Standard-Speicherordner für Markdown-Dateien, Fotos und PDFs (als Volume einbinden)
+RUN mkdir -p /data && chown node:node /data
+VOLUME /data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \

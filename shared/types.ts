@@ -22,6 +22,8 @@ export const BLOCK_TYPES = [
     'code',
     'divider',
     'subpage',
+    'image',
+    'file',
 ] as const;
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -40,6 +42,21 @@ export interface Block {
     emoji?: string;
     /** Nur bei `subpage`: verlinkte Unterseite */
     pageId?: number;
+    /** Nur bei `image` und `file`: hochgeladene Datei im Speicherordner */
+    fileId?: number;
+    /** Nur bei `image` und `file`: ursprünglicher Dateiname (für Anzeige und Suche) */
+    fileName?: string;
+}
+
+/** Hochgeladene Datei (Foto oder PDF) im Speicherordner unter „Anhänge/“ */
+export interface StoredFile {
+    id: number;
+    /** Ursprünglicher Dateiname */
+    name: string;
+    mimeType: string;
+    sizeBytes: number;
+    /** Adresse zum Anzeigen bzw. Herunterladen */
+    url: string;
 }
 
 /** Kurzform einer Seite für Seitenleiste, Suche und Listen. */
@@ -296,12 +313,40 @@ export interface SettingsView {
     haBriefingEntities: string;
     briefingWeekday: string | null;
     briefingWeekend: string | null;
+    /** Gewählter Speicherordner (leer = Standardordner) */
+    storageDir: string;
+    /** Standardordner, wenn kein eigener angegeben ist */
+    storageDefaultDir: string;
+    /** Zustand des Speicherordners, der gerade benutzt wird */
+    storage: StorageStatus;
     /** Per Umgebungsvariable festgelegte Felder – in der Oberfläche nicht änderbar */
     locked: string[];
 }
 
+/** Zustand des Speicherordners (Markdown-Dateien und Anhänge) */
+export interface StorageStatus {
+    /** Ordner, der tatsächlich benutzt wird */
+    dir: string;
+    writable: boolean;
+    /** Fehlermeldung, falls der Ordner nicht beschreibbar ist */
+    error: string | null;
+    /** Zahl der geschriebenen Markdown-Dateien */
+    markdownFiles: number;
+    /** Zahl der Anhänge (Fotos, PDFs) */
+    attachments: number;
+    /** Zeitpunkt der letzten Synchronisierung (ISO) */
+    lastSyncAt: string | null;
+}
+
+/** Ein Eintrag der Ordnerauswahl in den Einstellungen */
+export interface FolderListing {
+    path: string;
+    parent: string | null;
+    folders: string[];
+}
+
 export type SettingsInput = Partial<
-    Omit<SettingsView, 'apiToken' | 'haTokenSet' | 'locked'> & {
+    Omit<SettingsView, 'apiToken' | 'haTokenSet' | 'locked' | 'storageDefaultDir' | 'storage'> & {
         /** Neues Home-Assistant-Token; '-' löscht es */
         haToken: string;
     }

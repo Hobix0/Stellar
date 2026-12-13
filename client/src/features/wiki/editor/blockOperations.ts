@@ -60,7 +60,11 @@ export function computeListNumbers(blocks: Block[]): Map<string, number> {
     return numbers;
 }
 
-/** Hat der Block eigenen Text? (nicht bei Trennlinie und Unterseite) */
+const ATOMIC_TYPES = new Set<BlockType>(['divider', 'subpage', 'image', 'file']);
+
+/** Hat der Block eigenen Text? (nicht bei Trennlinie, Unterseite, Bild, Datei) */
 export function isTextBlock(block: Block | undefined): boolean {
-    return Boolean(block && block.type !== 'divider' && block.type !== 'subpage');
+    return Boolean(block && !ATOMIC_TYPES.has(block.type));
 }
+
+export const isAtomicType = (type: BlockType) => ATOMIC_TYPES.has(type);

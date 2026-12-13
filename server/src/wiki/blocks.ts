@@ -30,6 +30,8 @@ const blockSchema = z.object({
     checked: z.boolean().optional(),
     emoji: z.string().max(16).optional(),
     pageId: z.number().int().positive().optional(),
+    fileId: z.number().int().positive().optional(),
+    fileName: z.string().max(255).optional(),
 });
 
 export const blocksSchema = z.array(blockSchema).max(MAX_BLOCKS_PER_PAGE);
@@ -45,6 +47,10 @@ export function normalizeBlocks(input: z.infer<typeof blocksSchema>): Block[] {
         if (block.type === 'todo') normalized.checked = Boolean(block.checked);
         if (block.type === 'callout') normalized.emoji = block.emoji || '💡';
         if (block.type === 'subpage' && block.pageId) normalized.pageId = block.pageId;
+        if ((block.type === 'image' || block.type === 'file') && block.fileId) {
+            normalized.fileId = block.fileId;
+            normalized.fileName = (block.fileName ?? '').replace(/[\u0000-\u001f<>]/g, '').trim() || 'Datei';
+        }
         return normalized;
     });
 }
@@ -69,7 +75,7 @@ export function htmlToPlainText(html: string): string {
 /** Text aller Blöcke einer Seite – Grundlage der Volltextsuche. */
 export function blocksToPlainText(blocks: Block[]): string {
     return blocks
-        .map(block => htmlToPlainText(block.content))
+        .map(block => [htmlToPlainText(block.content), block.fileName ?? ''].filter(Boolean).join(' '))
         .filter(Boolean)
         .join('\n');
 }
